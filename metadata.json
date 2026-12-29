@@ -1,0 +1,6 @@
+{
+  "name": "Palestine (1893) — František Klement",
+  "description": "Promotional literary edition website for the first English translation of František Klement's 1893 Czech historical travelogue, Palestine: From Jaffa to Jerusalem, Bethlehem, Hebron & Beyond.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

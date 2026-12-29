@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #F7F1E3;
+  --bg-secondary: #EFE6D5;
+  --accent-primary: #9E4A36;
+  --accent-secondary: #3D4C3A;
+  --ink-dark: #222629;
+  --border-brass: #C59B48;
+  --font-scale: 1;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-canvas);
+    color: var(--ink-dark);
+    font-family: 'Lora', Georgia, 'Times New Roman', serif;
+    font-size: calc(16px * var(--font-scale));
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-dark);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+
+  .font-body {
+    font-family: 'Lora', Georgia, serif;
+  }
+
+  .font-mono-ref {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle aged-parchment grain overlay without hurting contrast */
+.parchment-surface {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgba(197, 155, 72, 0.08), transparent 55%),
+    radial-gradient(ellipse at 85% 95%, rgba(158, 74, 54, 0.05), transparent 50%);
+}
+
+/* Double-line brass archival frame */
+.brass-frame {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--border-brass) 65%, transparent);
+  background-color: var(--bg-canvas);
+}
+
+.brass-frame::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid color-mix(in srgb, var(--border-brass) 35%, transparent);
+  pointer-events: none;
+}
+
+/* Editorial Drop Cap */
+.editorial-dropcap::first-letter {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 4.1rem;
+  font-weight: 600;
+  line-height: 0.78;
+  float: left;
+  padding-right: 0.65rem;
+  padding-top: 0.2rem;
+  color: var(--accent-primary);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
