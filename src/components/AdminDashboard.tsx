@@ -5,6 +5,7 @@ import {
   ArrowUp,
   Check,
   ClipboardCopy,
+  Download,
   Eye,
   Lock,
   LogOut,
@@ -31,8 +32,10 @@ import { formatAnnotationsAsPrompt } from './AnnotationOverlay';
 interface AdminDashboardProps {
   content: SiteContent;
   token: string | null;
+  staticStudioMode: boolean;
   annotations: DesignAnnotation[];
   onTokenChange: (token: string | null) => void;
+  onStaticStudioModeChange: (enabled: boolean) => void;
   onContentSaved: (updated: SiteContent) => void;
   onLiveThemePreview: (theme: ThemeSettings) => void;
   onAnnotationsChange: (next: DesignAnnotation[]) => void;
@@ -54,8 +57,10 @@ const DEFAULT_THEME: ThemeSettings = {
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   content,
   token,
+  staticStudioMode,
   annotations,
   onTokenChange,
+  onStaticStudioModeChange,
   onContentSaved,
   onLiveThemePreview,
   onAnnotationsChange,
@@ -144,16 +149,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleLogout = async () => {
     if (token) {
       await api.logoutAdmin(token).catch(() => {});
+      onTokenChange(null);
     }
-    onTokenChange(null);
+    if (staticStudioMode) {
+      onStaticStudioModeChange(false);
+    }
   };
 
   const handleSaveAll = async () => {
-    if (!token) return;
     setSaving(true);
     setSaveError(null);
     setSaveNotice(null);
     try {
+      if (staticStudioMode && !token) {
+        const saved = api.saveStaticDraft(draft);
+        onContentSaved(saved);
+        setDirty(false);
+        setSaveNotice(
+          'Saved to your browser draft. Click "Download content.json" and commit it to data/content.json in GitHub to publish for all visitors.',
+        );
+        return;
+      }
+      if (!token) return;
       const saved = await api.saveContent(draft, token);
       onContentSaved(saved);
       setDirty(false);
@@ -165,8 +182,69 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
+  const handleDownloadContentJson = () => {
+    const payload: SiteContent = {
+      ...draft,
+      updatedAt: new Date().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'content.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setSaveNotice(
+      'Downloaded content.json. Replace data/content.json in your GitHub repository and push to publish.',
+    );
+  };
+
+  const handleResetStaticDraft = async () => {
+    const fresh = await api.resetStaticDraft();
+    onContentSaved(fresh);
+    onLiveThemePreview(fresh.theme);
+    setDirty(false);
+    setSaveNotice('Reverted local browser draft back to the published repository edition.');
+  };
+
   const handlePlateFileUpload = async (plateId: string, file: File | undefined) => {
-    if (!file || !token) return;
+    if (!file) return;
+    if (staticStudioMode && !token) {
+      if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+        setSaveError('Please choose a JPG, PNG, WebP, or GIF image.');
+        return;
+      }
+      if (file.size > 1.5 * 1024 * 1024) {
+        setSaveError(
+          'In Static Mode, please keep inline preview images under 1.5 MB—or place larger scans inside src/assets/images/ and reference /src/assets/images/your-file.jpg.',
+        );
+        return;
+      }
+      setUploadingPlateId(plateId);
+      setSaveError(null);
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+        if (dataUrl.startsWith('data:image/')) {
+          updateDraft((prev) => ({
+            ...prev,
+            plates: prev.plates.map((p) => (p.id === plateId ? { ...p, imageUrl: dataUrl } : p)),
+          }));
+        }
+        setUploadingPlateId(null);
+      };
+      reader.onerror = () => {
+        setSaveError('Could not read selected image file.');
+        setUploadingPlateId(null);
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+    if (!token) return;
     setUploadingPlateId(plateId);
     setSaveError(null);
     try {
@@ -261,7 +339,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   // --- Unauthenticated Login / First-Run Claim View ---
-  if (!token) {
+  if (!token && !staticStudioMode) {
     if (authStatus?.staticHost) {
       return (
         <div className="min-h-screen parchment-surface flex flex-col items-center justify-center px-6 py-12">
@@ -281,21 +359,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <Lock className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} />
             </div>
 
-            <h1 className="font-display text-3xl font-semibold">Static Edition Preview</h1>
+            <h1 className="font-display text-3xl font-semibold">Editorial Studio (Static Mode)</h1>
             <p className="text-sm leading-relaxed opacity-85">
-              This site is currently served on static hosting (such as GitHub Pages), which delivers the public book showcase without a Node.js backend.
+              GitHub Pages serves a static copy of the site without a Node.js server. You can open the Editorial Studio right here to edit buy links, copy, chapters, plates, colors, and live Design Annotations in your browser.
             </p>
             <p className="text-sm leading-relaxed opacity-80">
-              To sign in to the Admin Editorial Desk, upload plates, or save live edits, run the Node.js server locally (<span className="font-mono-ref">npm run dev</span>) or deploy on a Node.js host. Any saved changes in <span className="font-mono-ref">data/content.json</span> will automatically publish to GitHub Pages on your next push.
+              When ready to publish your edits for all visitors, click <span className="font-medium">Download content.json</span> and replace <span className="font-mono-ref">data/content.json</span> in your GitHub repository.
             </p>
-            <button
-              type="button"
-              onClick={() => onBackToSite(false)}
-              className="w-full py-3 text-sm font-medium text-[#F7F1E3] transition-opacity hover:opacity-90 cursor-pointer"
-              style={{ backgroundColor: 'var(--accent-primary)' }}
-            >
-              Back to the Book
-            </button>
+            <div className="flex flex-col gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => onStaticStudioModeChange(true)}
+                className="w-full py-3 text-sm font-medium text-[#F7F1E3] transition-opacity hover:opacity-90 cursor-pointer"
+                style={{ backgroundColor: 'var(--accent-primary)' }}
+              >
+                Open Editorial Studio
+              </button>
+              <button
+                type="button"
+                onClick={() => onBackToSite(false)}
+                className="w-full py-2.5 text-sm font-medium border transition-colors hover:opacity-80 cursor-pointer"
+                style={{ borderColor: 'var(--border-brass)' }}
+              >
+                Back to the Book
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -445,24 +533,68 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               style={{ backgroundColor: 'var(--accent-primary)' }}
             >
               <Save className="w-3.5 h-3.5" />
-              <span>{saving ? 'Saving...' : dirty ? 'Save Changes' : 'Saved'}</span>
+              <span>
+                {saving
+                  ? 'Saving...'
+                  : dirty
+                    ? staticStudioMode && !token
+                      ? 'Save Local Draft'
+                      : 'Save Changes'
+                    : 'Saved'}
+              </span>
             </button>
+
+            {staticStudioMode && !token && (
+              <button
+                type="button"
+                onClick={handleDownloadContentJson}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#F7F1E3] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
+                style={{ backgroundColor: 'var(--accent-secondary)' }}
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download content.json</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={handleLogout}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border opacity-80 hover:opacity-100 whitespace-nowrap shrink-0 cursor-pointer"
               style={{ borderColor: 'color-mix(in srgb, var(--border-brass) 55%, transparent)' }}
-              aria-label="Sign out"
+              aria-label={staticStudioMode && !token ? 'Exit studio' : 'Sign out'}
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <span>{staticStudioMode && !token ? 'Exit Studio' : 'Sign Out'}</span>
             </button>
           </div>
         </div>
       </header>
 
       <div className="max-w-7xl mx-auto px-6 pt-8">
+        {staticStudioMode && !token && (
+          <div
+            className="mb-6 p-4 border flex flex-wrap items-center justify-between gap-3 text-xs leading-relaxed"
+            style={{
+              borderColor: 'var(--border-brass)',
+              backgroundColor: 'var(--bg-secondary)',
+            }}
+          >
+            <p className="max-w-3xl">
+              <span className="font-semibold">GitHub Pages Static Mode:</span> Edits preview immediately in this browser. To publish changes for all visitors, click <span className="font-semibold">Download content.json</span> and replace <span className="font-mono-ref">data/content.json</span> in your repository.
+            </p>
+            {api.hasStaticDraft() && (
+              <button
+                type="button"
+                onClick={handleResetStaticDraft}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 border font-medium whitespace-nowrap shrink-0 cursor-pointer"
+                style={{ borderColor: 'var(--border-brass)', backgroundColor: 'var(--bg-canvas)' }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Local Draft</span>
+              </button>
+            )}
+          </div>
+        )}
         {/* Status Banners */}
         {saveNotice && (
           <div
@@ -1474,6 +1606,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
+                            if (staticStudioMode && !token) {
+                              const nextList = annotations.map((a) =>
+                                a.id === note.id ? { ...a, resolved: !a.resolved } : a,
+                              );
+                              api.saveStaticAnnotations(nextList);
+                              onAnnotationsChange(nextList);
+                              return;
+                            }
+                            if (!token) return;
                             const updated = await api.updateAnnotation(
                               note.id,
                               { resolved: !note.resolved },
@@ -1490,6 +1631,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
+                            if (staticStudioMode && !token) {
+                              const nextList = annotations.filter((a) => a.id !== note.id);
+                              api.saveStaticAnnotations(nextList);
+                              onAnnotationsChange(nextList);
+                              return;
+                            }
+                            if (!token) return;
                             await api.deleteAnnotation(note.id, token);
                             onAnnotationsChange(annotations.filter((a) => a.id !== note.id));
                           }}
@@ -1510,13 +1658,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div>
                 <h2 className="font-display text-3xl font-semibold">Reader Inquiries & Waitlist</h2>
                 <p className="text-sm opacity-75">
-                  Submissions from the public waitlist and correspondence form.
+                  {staticStudioMode && !token
+                    ? 'On GitHub Pages static hosting, inquiries open directly to your editorial email address.'
+                    : 'Submissions from the public waitlist and correspondence form.'}
                 </p>
               </div>
 
               {inquiries.length === 0 ? (
                 <div className="brass-frame p-6 text-sm opacity-75">
-                  No waitlist signups or reader inquiries submitted yet.
+                  {staticStudioMode && !token
+                    ? `Reader waitlist and correspondence messages are routed directly to ${draft.siteCopy.contactEmail} in static mode.`
+                    : 'No waitlist signups or reader inquiries submitted yet.'}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1527,6 +1679,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
+                            if (!token) return;
                             await api.deleteInquiry(inq.id, token);
                             setInquiries((prev) => prev.filter((item) => item.id !== inq.id));
                           }}

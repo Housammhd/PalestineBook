@@ -42,6 +42,7 @@ export default function App() {
 
   // Admin session token kept exclusively in React memory (never localStorage)
   const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [staticStudioMode, setStaticStudioMode] = useState(false);
   const [annotations, setAnnotations] = useState<DesignAnnotation[]>([]);
   const [annotationMode, setAnnotationMode] = useState(false);
 
@@ -101,13 +102,17 @@ export default function App() {
   }, [loadContent]);
 
   useEffect(() => {
-    if (!adminToken) {
-      setAnnotationMode(false);
-      setAnnotations([]);
+    if (adminToken) {
+      api.getAnnotations(adminToken).then(setAnnotations).catch(() => {});
       return;
     }
-    api.getAnnotations(adminToken).then(setAnnotations).catch(() => {});
-  }, [adminToken]);
+    if (staticStudioMode) {
+      setAnnotations(api.getStaticAnnotations());
+      return;
+    }
+    setAnnotationMode(false);
+    setAnnotations([]);
+  }, [adminToken, staticStudioMode]);
 
   const frontispiecePlate = useMemo(() => {
     if (!content) return null;
@@ -161,8 +166,10 @@ export default function App() {
       <AdminDashboard
         content={content}
         token={adminToken}
+        staticStudioMode={staticStudioMode}
         annotations={annotations}
         onTokenChange={setAdminToken}
+        onStaticStudioModeChange={setStaticStudioMode}
         onContentSaved={(updated) => {
           setContent(updated);
           applyThemeVariables(updated.theme);
@@ -539,10 +546,11 @@ export default function App() {
         onSelectPlate={(id) => setLightboxPlateId(id)}
       />
 
-      {/* Built-in Live Design Annotation Mode (Visible when signed in as Admin) */}
-      {adminToken && (
+      {/* Built-in Live Design Annotation Mode (Visible when signed in as Admin or in Static Editorial Studio) */}
+      {(adminToken || staticStudioMode) && (
         <AnnotationOverlay
           token={adminToken}
+          staticMode={staticStudioMode && !adminToken}
           annotations={annotations}
           annotationMode={annotationMode}
           onToggleMode={setAnnotationMode}

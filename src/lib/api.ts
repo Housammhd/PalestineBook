@@ -39,6 +39,9 @@ async function requestJson<T>(
   return data as T;
 }
 
+const STATIC_DRAFT_KEY = 'palestine1893_static_draft_v1';
+const STATIC_NOTES_KEY = 'palestine1893_static_notes_v1';
+
 function isValidSiteContent(value: unknown): value is SiteContent {
   if (!value || typeof value !== 'object') return false;
   const obj = value as Partial<SiteContent>;
@@ -52,7 +55,22 @@ function isValidSiteContent(value: unknown): value is SiteContent {
   );
 }
 
+function loadStaticDraft(): SiteContent | null {
+  try {
+    const raw = window.localStorage.getItem(STATIC_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return isValidSiteContent(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchStaticContent(): Promise<SiteContent> {
+  const localDraft = loadStaticDraft();
+  if (localDraft) {
+    return localDraft;
+  }
   try {
     const res = await fetch('./content.json');
     if (res.ok) {
@@ -78,6 +96,39 @@ export const api = {
       // Static hosts (e.g. GitHub Pages) do not run the Express /api server
     }
     return fetchStaticContent();
+  },
+
+  saveStaticDraft(content: SiteContent): SiteContent {
+    const updated: SiteContent = {
+      ...content,
+      updatedAt: new Date().toISOString(),
+    };
+    window.localStorage.setItem(STATIC_DRAFT_KEY, JSON.stringify(updated));
+    return updated;
+  },
+
+  async resetStaticDraft(): Promise<SiteContent> {
+    window.localStorage.removeItem(STATIC_DRAFT_KEY);
+    return fetchStaticContent();
+  },
+
+  hasStaticDraft(): boolean {
+    return loadStaticDraft() !== null;
+  },
+
+  getStaticAnnotations(): DesignAnnotation[] {
+    try {
+      const raw = window.localStorage.getItem(STATIC_NOTES_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as unknown;
+      return Array.isArray(parsed) ? (parsed as DesignAnnotation[]) : [];
+    } catch {
+      return [];
+    }
+  },
+
+  saveStaticAnnotations(notes: DesignAnnotation[]): void {
+    window.localStorage.setItem(STATIC_NOTES_KEY, JSON.stringify(notes));
   },
 
   saveContent(content: SiteContent, token: string): Promise<SiteContent> {

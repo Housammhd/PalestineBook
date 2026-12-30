@@ -208,7 +208,15 @@ function resolvePlateImageUrl(url: string): string {
     }
     return `${base.replace(/\/$/, '')}${trimmed}`;
   }
-  return trimmed;
+  if (
+    trimmed.startsWith('/uploads/') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    /^data:image\/(jpeg|png|webp|gif);base64,/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return '';
 }
 
 export const ArchivalPlateVisual: React.FC<ArchivalPlateVisualProps> = ({

@@ -12,7 +12,8 @@ import type { DesignAnnotation } from '../shared/types';
 import { api } from '../lib/api';
 
 interface AnnotationOverlayProps {
-  token: string;
+  token: string | null;
+  staticMode?: boolean;
   annotations: DesignAnnotation[];
   annotationMode: boolean;
   onToggleMode: (enabled: boolean) => void;
@@ -81,6 +82,7 @@ export function formatAnnotationsAsPrompt(annotations: DesignAnnotation[]): stri
 
 export const AnnotationOverlay: React.FC<AnnotationOverlayProps> = ({
   token,
+  staticMode = false,
   annotations,
   annotationMode,
   onToggleMode,
@@ -140,18 +142,37 @@ export const AnnotationOverlay: React.FC<AnnotationOverlayProps> = ({
     if (!pendingPin || !draftComment.trim()) return;
     setSaving(true);
     try {
-      const created = await api.createAnnotation(
-        {
+      if (staticMode || !token) {
+        const nextNumber = annotations.reduce((max, item) => Math.max(max, item.number), 0) + 1;
+        const created: DesignAnnotation = {
+          id: `note_${Date.now()}`,
+          number: nextNumber,
           section: pendingPin.section,
           selector: pendingPin.selector,
           elementText: pendingPin.elementText,
           comment: draftComment.trim(),
           xPercent: pendingPin.xPercent,
           yPx: pendingPin.yPx,
-        },
-        token,
-      );
-      onAnnotationsChange([...annotations, created]);
+          createdAt: new Date().toISOString(),
+          resolved: false,
+        };
+        const nextList = [...annotations, created];
+        api.saveStaticAnnotations(nextList);
+        onAnnotationsChange(nextList);
+      } else {
+        const created = await api.createAnnotation(
+          {
+            section: pendingPin.section,
+            selector: pendingPin.selector,
+            elementText: pendingPin.elementText,
+            comment: draftComment.trim(),
+            xPercent: pendingPin.xPercent,
+            yPx: pendingPin.yPx,
+          },
+          token,
+        );
+        onAnnotationsChange([...annotations, created]);
+      }
       setPendingPin(null);
       setDraftComment('');
     } finally {
@@ -160,11 +181,26 @@ export const AnnotationOverlay: React.FC<AnnotationOverlayProps> = ({
   };
 
   const handleToggleResolve = async (note: DesignAnnotation) => {
+    if (staticMode || !token) {
+      const nextList = annotations.map((n) =>
+        n.id === note.id ? { ...n, resolved: !n.resolved } : n,
+      );
+      api.saveStaticAnnotations(nextList);
+      onAnnotationsChange(nextList);
+      return;
+    }
     const updated = await api.updateAnnotation(note.id, { resolved: !note.resolved }, token);
     onAnnotationsChange(annotations.map((n) => (n.id === note.id ? updated : n)));
   };
 
   const handleDelete = async (id: string) => {
+    if (staticMode || !token) {
+      const nextList = annotations.filter((n) => n.id !== id);
+      api.saveStaticAnnotations(nextList);
+      onAnnotationsChange(nextList);
+      if (activeNoteId === id) setActiveNoteId(null);
+      return;
+    }
     await api.deleteAnnotation(id, token);
     onAnnotationsChange(annotations.filter((n) => n.id !== id));
     if (activeNoteId === id) setActiveNoteId(null);
