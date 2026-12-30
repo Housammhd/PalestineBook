@@ -262,6 +262,45 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // --- Unauthenticated Login / First-Run Claim View ---
   if (!token) {
+    if (authStatus?.staticHost) {
+      return (
+        <div className="min-h-screen parchment-surface flex flex-col items-center justify-center px-6 py-12">
+          <div className="w-full max-w-md brass-frame p-8 sm:p-10 shadow-lg space-y-5">
+            <div
+              className="flex items-center justify-between gap-4 pb-4 border-b"
+              style={{ borderColor: 'color-mix(in srgb, var(--border-brass) 45%, transparent)' }}
+            >
+              <button
+                type="button"
+                onClick={() => onBackToSite(false)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium opacity-75 hover:opacity-100 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Return to Publication</span>
+              </button>
+              <Lock className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} />
+            </div>
+
+            <h1 className="font-display text-3xl font-semibold">Static Edition Preview</h1>
+            <p className="text-sm leading-relaxed opacity-85">
+              This site is currently served on static hosting (such as GitHub Pages), which delivers the public book showcase without a Node.js backend.
+            </p>
+            <p className="text-sm leading-relaxed opacity-80">
+              To sign in to the Admin Editorial Desk, upload plates, or save live edits, run the Node.js server locally (<span className="font-mono-ref">npm run dev</span>) or deploy on a Node.js host. Any saved changes in <span className="font-mono-ref">data/content.json</span> will automatically publish to GitHub Pages on your next push.
+            </p>
+            <button
+              type="button"
+              onClick={() => onBackToSite(false)}
+              className="w-full py-3 text-sm font-medium text-[#F7F1E3] transition-opacity hover:opacity-90 cursor-pointer"
+              style={{ backgroundColor: 'var(--accent-primary)' }}
+            >
+              Back to the Book
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen parchment-surface flex flex-col items-center justify-center px-6 py-12">
         <div className="w-full max-w-md brass-frame p-8 sm:p-10 shadow-lg">

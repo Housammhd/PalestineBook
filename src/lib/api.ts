@@ -4,6 +4,7 @@ import type {
   ReaderInquiry,
   SiteContent,
 } from '../shared/types';
+import { DEFAULT_SITE_CONTENT } from '../shared/defaultContent';
 
 async function requestJson<T>(
   url: string,
@@ -38,9 +39,45 @@ async function requestJson<T>(
   return data as T;
 }
 
+function isValidSiteContent(value: unknown): value is SiteContent {
+  if (!value || typeof value !== 'object') return false;
+  const obj = value as Partial<SiteContent>;
+  return Boolean(
+    obj.siteCopy &&
+      Array.isArray(obj.chapters) &&
+      Array.isArray(obj.plates) &&
+      Array.isArray(obj.routeStops) &&
+      Array.isArray(obj.editions) &&
+      obj.theme,
+  );
+}
+
+async function fetchStaticContent(): Promise<SiteContent> {
+  try {
+    const res = await fetch('./content.json');
+    if (res.ok) {
+      const parsed = (await res.json()) as unknown;
+      if (isValidSiteContent(parsed)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Fall back to bundled default edition content
+  }
+  return DEFAULT_SITE_CONTENT;
+}
+
 export const api = {
-  getContent(): Promise<SiteContent> {
-    return requestJson<SiteContent>('/api/content');
+  async getContent(): Promise<SiteContent> {
+    try {
+      const data = await requestJson<SiteContent>('/api/content');
+      if (isValidSiteContent(data)) {
+        return data;
+      }
+    } catch {
+      // Static hosts (e.g. GitHub Pages) do not run the Express /api server
+    }
+    return fetchStaticContent();
   },
 
   saveContent(content: SiteContent, token: string): Promise<SiteContent> {
@@ -55,8 +92,21 @@ export const api = {
     return requestJson<SiteContent>('/api/content/reset', { method: 'POST' }, token);
   },
 
-  getAuthStatus(token?: string | null): Promise<AuthStatus> {
-    return requestJson<AuthStatus>('/api/auth/status', {}, token);
+  async getAuthStatus(token?: string | null): Promise<AuthStatus> {
+    try {
+      const data = await requestJson<AuthStatus>('/api/auth/status', {}, token);
+      if (data && typeof data === 'object' && typeof data.authenticated === 'boolean') {
+        return data;
+      }
+    } catch {
+      // No Express backend available (static hosting)
+    }
+    return {
+      authenticated: false,
+      needsSetup: false,
+      envConfigured: false,
+      staticHost: true,
+    };
   },
 
   setupAdmin(password: string): Promise<{ token: string; message: string }> {

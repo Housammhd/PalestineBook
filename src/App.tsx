@@ -24,7 +24,14 @@ function applyThemeVariables(theme: ThemeSettings): void {
 }
 
 function getInitialRoute(): 'public' | 'admin' {
-  return window.location.pathname.startsWith('/admin') ? 'admin' : 'public';
+  if (window.location.hash === '#/admin') return 'admin';
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  return normalizedPath === '/admin' || normalizedPath.endsWith('/admin') ? 'admin' : 'public';
+}
+
+function isSubpathDeployment(): boolean {
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  return normalizedPath !== '' && normalizedPath !== '/admin';
 }
 
 export default function App() {
@@ -43,20 +50,31 @@ export default function App() {
   const [lightboxPlateId, setLightboxPlateId] = useState<string | null>(null);
 
   const navigate = useCallback((nextRoute: 'public' | 'admin') => {
-    const targetPath = nextRoute === 'admin' ? '/admin' : '/';
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({}, '', targetPath);
+    if (isSubpathDeployment() || window.location.hash === '#/admin') {
+      const nextHash = nextRoute === 'admin' ? '#/admin' : '';
+      if (window.location.hash !== nextHash) {
+        window.history.pushState({}, '', nextHash || window.location.pathname);
+      }
+    } else {
+      const targetPath = nextRoute === 'admin' ? '/admin' : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
     }
     setRoute(nextRoute);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   useEffect(() => {
-    const handlePopState = () => {
+    const handleLocationChange = () => {
       setRoute(getInitialRoute());
     };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+    };
   }, []);
 
   const loadContent = useCallback(async () => {

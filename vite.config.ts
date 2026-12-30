@@ -26,6 +26,10 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          const contentJson = path.resolve(__dirname, 'data/content.json');
+          if (fs.existsSync(distDir) && fs.existsSync(contentJson)) {
+            fs.copyFileSync(contentJson, path.join(distDir, 'content.json'));
+          }
         },
       },
     ],

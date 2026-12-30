@@ -198,13 +198,27 @@ const EtchingPresetSvg: React.FC<{ preset?: EngravingPlate['svgPreset']; title: 
   );
 };
 
+function resolvePlateImageUrl(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/src/assets/')) {
+    const base = import.meta.env.BASE_URL || '/';
+    if (base === './') {
+      return `./${trimmed.slice(1)}`;
+    }
+    return `${base.replace(/\/$/, '')}${trimmed}`;
+  }
+  return trimmed;
+}
+
 export const ArchivalPlateVisual: React.FC<ArchivalPlateVisualProps> = ({
   plate,
   className = '',
   aspectClass = 'aspect-[4/3]',
 }) => {
   const [imgError, setImgError] = useState(false);
-  const showImage = Boolean(plate.imageUrl && plate.imageUrl.trim().length > 0 && !imgError);
+  const resolvedSrc = resolvePlateImageUrl(plate.imageUrl || '');
+  const showImage = Boolean(resolvedSrc.length > 0 && !imgError);
 
   return (
     <div
@@ -213,7 +227,7 @@ export const ArchivalPlateVisual: React.FC<ArchivalPlateVisualProps> = ({
     >
       {showImage ? (
         <img
-          src={plate.imageUrl}
+          src={resolvedSrc}
           alt={`${plate.title} — ${plate.pageRef}`}
           referrerPolicy="no-referrer"
           loading="lazy"

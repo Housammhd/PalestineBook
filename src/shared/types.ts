@@ -114,4 +114,5 @@ export interface AuthStatus {
   authenticated: boolean;
   needsSetup: boolean;
   envConfigured: boolean;
+  staticHost?: boolean;
 }

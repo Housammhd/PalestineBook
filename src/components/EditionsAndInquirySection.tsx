@@ -35,10 +35,13 @@ export const EditionsAndInquirySection: React.FC<EditionsAndInquirySectionProps>
     }
   };
 
+  const [mailtoFallbackHref, setMailtoFallbackHref] = useState<string | null>(null);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setSubmittedMsg(null);
+    setMailtoFallbackHref(null);
     setSubmitting(true);
     try {
       const res = await api.submitInquiry({
@@ -53,7 +56,21 @@ export const EditionsAndInquirySection: React.FC<EditionsAndInquirySectionProps>
       setEmail('');
       setMessage('');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to send your message.');
+      const msg = err instanceof Error ? err.message : 'Unable to send your message.';
+      if (msg.includes('404')) {
+        const subject = encodeURIComponent(
+          `Palestine (1893) Inquiry — ${topic}${editionInterest ? ` (${editionInterest})` : ''}`,
+        );
+        const body = encodeURIComponent(
+          `Name: ${name}\nEmail: ${email}\nEdition: ${editionInterest || 'General'}\n\n${message}`,
+        );
+        setMailtoFallbackHref(`mailto:${contactEmail}?subject=${subject}&body=${body}`);
+        setSubmittedMsg(
+          'This static site does not store form submissions directly. Click below to send your pre-filled inquiry directly to the editorial desk.',
+        );
+      } else {
+        setErrorMsg(msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -391,7 +408,7 @@ export const EditionsAndInquirySection: React.FC<EditionsAndInquirySectionProps>
 
             {submittedMsg && (
               <div
-                className="flex items-center gap-2.5 text-sm p-3 border"
+                className="flex flex-col gap-2.5 text-sm p-3.5 border"
                 style={{
                   borderColor: 'var(--accent-secondary)',
                   color: 'var(--accent-secondary)',
@@ -399,8 +416,20 @@ export const EditionsAndInquirySection: React.FC<EditionsAndInquirySectionProps>
                 }}
                 role="status"
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>{submittedMsg}</span>
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{submittedMsg}</span>
+                </div>
+                {mailtoFallbackHref && (
+                  <a
+                    href={mailtoFallbackHref}
+                    className="inline-flex items-center gap-1.5 self-start px-3.5 py-2 text-xs font-medium text-[#F7F1E3] transition-opacity hover:opacity-90"
+                    style={{ backgroundColor: 'var(--accent-secondary)' }}
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>Open Email to {contactEmail}</span>
+                  </a>
+                )}
               </div>
             )}
 
