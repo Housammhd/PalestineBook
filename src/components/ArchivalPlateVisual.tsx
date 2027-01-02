@@ -201,7 +201,7 @@ const EtchingPresetSvg: React.FC<{ preset?: EngravingPlate['svgPreset']; title: 
 function resolvePlateImageUrl(url: string): string {
   const trimmed = url.trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('/src/assets/')) {
+  if (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) {
     const base = import.meta.env.BASE_URL || '/';
     if (base === './') {
       return `./${trimmed.slice(1)}`;

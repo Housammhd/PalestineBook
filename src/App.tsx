@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, Lock, ZoomIn } from 'lucide-react';
-import type { DesignAnnotation, SiteContent, ThemeSettings } from './shared/types';
+import type { DesignAnnotation, EngravingPlate, SiteContent, ThemeSettings } from './shared/types';
 import { api } from './lib/api';
 import { PublicHeader } from './components/PublicHeader';
 import { OrnamentalDivider } from './components/OrnamentalDivider';
@@ -114,14 +114,27 @@ export default function App() {
     setAnnotations([]);
   }, [adminToken, staticStudioMode]);
 
-  const frontispiecePlate = useMemo(() => {
-    if (!content) return null;
-    return (
-      content.plates.find((p) => p.id === content.siteCopy.frontispiecePlateId) ||
-      content.plates[0] ||
-      null
-    );
-  }, [content]);
+  const heroBookCoverPlate: EngravingPlate = useMemo(
+    () => ({
+      id: 'hero-palestyna-cover',
+      title: 'Palestýna (1893) — František Klement',
+      caption: 'PALESTÝNA (1893) · FRANTIŠEK KLEMENT',
+      pageRef: 'First & Only English Edition',
+      chapterId: 'foreword',
+      imageUrl: '/assets/aistudio/Gemini_Generated_Palestyna_book_4e917397.jpeg',
+      historicalNote:
+        'Clothbound edition inspired by the original 1893 travelogue Palestýna by Austrian traveler and writer František Klement—presented in its first and only English translation.',
+    }),
+    [],
+  );
+
+  const lightboxPlates = useMemo(() => {
+    if (!content) return [];
+    if (lightboxPlateId === heroBookCoverPlate.id) {
+      return [heroBookCoverPlate, ...content.plates];
+    }
+    return content.plates;
+  }, [content, lightboxPlateId, heroBookCoverPlate]);
 
   const handleJumpToChapter = (chapterId: string) => {
     setActiveChapterId(chapterId);
@@ -200,7 +213,7 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-6 lg:px-10 py-14 sm:py-20 lg:py-24">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
               {/* Left Column: Title, Subtitle, Pull-Quote & CTAs */}
-              <div className="lg:col-span-7">
+              <div className="lg:col-span-6">
                 <p
                   className="text-xs font-mono-ref tracking-[0.16em] uppercase"
                   style={{ color: 'var(--accent-primary)' }}
@@ -211,7 +224,7 @@ export default function App() {
                 <h1
                   className="mt-4 font-display font-semibold leading-[1.08] tracking-tight"
                   style={{
-                    fontSize: 'clamp(2.35rem, 4.3vw, 3.85rem)',
+                    fontSize: 'clamp(2.3rem, 4.1vw, 3.65rem)',
                     color: 'var(--ink-dark)',
                     textWrap: 'balance',
                   }}
@@ -278,50 +291,48 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right Column: Framed Frontispiece Plate */}
-              {frontispiecePlate && (
-                <div className="lg:col-span-5">
-                  <button
-                    type="button"
-                    onClick={() => setLightboxPlateId(frontispiecePlate.id)}
-                    className="group w-full brass-frame p-4 sm:p-5 text-left transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 cursor-pointer shadow-sm"
-                  >
-                    <div className="relative">
-                      <ArchivalPlateVisual
-                        plate={frontispiecePlate}
-                        aspectClass="aspect-[3/4]"
-                      />
-                      <span
-                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#F7F1E3] opacity-90 group-hover:opacity-100 transition-opacity"
-                        style={{ backgroundColor: 'rgba(34, 38, 41, 0.84)' }}
-                      >
-                        <ZoomIn className="w-3.5 h-3.5" />
-                        <span>Inspect Frontispiece</span>
-                      </span>
-                    </div>
-
-                    <div
-                      className="mt-4 pt-3.5 border-t text-center"
-                      style={{
-                        borderColor: 'color-mix(in srgb, var(--border-brass) 45%, transparent)',
-                      }}
+              {/* Right Column: Featured Palestýna Hardcover Photograph */}
+              <div className="lg:col-span-6">
+                <button
+                  type="button"
+                  onClick={() => setLightboxPlateId(heroBookCoverPlate.id)}
+                  className="group w-full brass-frame p-4 sm:p-5 text-left transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 cursor-pointer shadow-sm"
+                >
+                  <div className="relative">
+                    <ArchivalPlateVisual
+                      plate={heroBookCoverPlate}
+                      aspectClass="aspect-[4/3]"
+                    />
+                    <span
+                      className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#F7F1E3] opacity-90 group-hover:opacity-100 transition-opacity"
+                      style={{ backgroundColor: 'rgba(34, 38, 41, 0.84)' }}
                     >
-                      <p
-                        className="font-display text-sm sm:text-base font-semibold tracking-[0.14em] uppercase"
-                        style={{ color: 'var(--ink-dark)' }}
-                      >
-                        {frontispiecePlate.caption}
-                      </p>
-                      <p
-                        className="mt-1 text-xs font-mono-ref"
-                        style={{ color: 'color-mix(in srgb, var(--ink-dark) 62%, transparent)' }}
-                      >
-                        {frontispiecePlate.pageRef} · Original 1893 Woodcut Plate
-                      </p>
-                    </div>
-                  </button>
-                </div>
-              )}
+                      <ZoomIn className="w-3.5 h-3.5" />
+                      <span>Inspect Edition</span>
+                    </span>
+                  </div>
+
+                  <div
+                    className="mt-4 pt-3.5 border-t text-center"
+                    style={{
+                      borderColor: 'color-mix(in srgb, var(--border-brass) 45%, transparent)',
+                    }}
+                  >
+                    <p
+                      className="font-display text-sm sm:text-base font-semibold tracking-[0.14em] uppercase"
+                      style={{ color: 'var(--ink-dark)' }}
+                    >
+                      {heroBookCoverPlate.caption}
+                    </p>
+                    <p
+                      className="mt-1 text-xs font-mono-ref"
+                      style={{ color: 'color-mix(in srgb, var(--ink-dark) 62%, transparent)' }}
+                    >
+                      First &amp; Only English Edition · Original 1893 Travelogue
+                    </p>
+                  </div>
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -540,7 +551,7 @@ export default function App() {
 
       {/* Zoomable Engraving Plate Lightbox Modal */}
       <PlateLightbox
-        plates={content.plates}
+        plates={lightboxPlates}
         activePlateId={lightboxPlateId}
         onClose={() => setLightboxPlateId(null)}
         onSelectPlate={(id) => setLightboxPlateId(id)}

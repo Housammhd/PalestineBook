@@ -4,36 +4,36 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   siteCopy: {
     brandMark: 'Palestine, 1893',
     bookTitle: 'Palestine: From Jaffa to Jerusalem, Bethlehem, Hebron & Beyond',
-    bookSubtitle: 'First English Translation of the 1893 Czech Travelogue by František Klement',
-    authorLine: 'František Klement · Dated May 1893, Jerusalem',
+    bookSubtitle: 'The First and Only English Translation of the 1893 Travelogue by Austrian Traveler and Writer František Klement',
+    authorLine: 'First & Only English Translation · Dated May 1893, Jerusalem',
     heroQuote:
       'In simple and unadorned words, without the traditional and idealized veneer, I have striven to depict this remarkable land exactly as it revealed itself to my eyes.',
     heroQuoteSource: 'From the Author’s Foreword · Jerusalem, May 1893',
     frontispiecePlateId: 'plate-kafr-kenna',
     aboutHeading: 'An Unvarnished Portrait of Late Ottoman Palestine',
     aboutLead:
-      'Written on location in Jerusalem in the spring of 1893 and published in Prague with woodcut plates, František Klement’s travelogue now appears in English for the first time.',
+      'Written on location in Jerusalem in the spring of 1893 by the Austrian traveler and writer František Klement and published as Palestýna, this edition presents the first and only English translation of his travelogue.',
     aboutParagraphs: [
       'Spanning over 240 pages and illustrated with original 1893 woodcut engravings, Klement’s chronicle captures a turning point in Levantine history. Disembarking amidst the perilous reefs of Jaffa just months after the opening of the Jaffa–Jerusalem railway, Klement elected to ride inland on an Arabian stallion—recording the orchards of Sharon, the stone caravanserais of Ramla and Bab el-Wad, the solemn alleys of Jerusalem, and the roads stretching south to Bethlehem and Hebron, east to Jericho, and north through Nablus to Mount Carmel and Caesarea.',
-      'Unlike devotional pilgrim manuals of the nineteenth century, Klement wrote as a keen Central European observer: attuned to architecture, local Arabic place names, agricultural rhythms, Ottoman administration, and the quiet dignity of ordinary villagers. Every engraving in this edition has been carefully restored from archival Bohemian printings alongside historical captions and page references.',
+      'Unlike devotional pilgrim manuals of the nineteenth century, the Austrian traveler and writer observed the land with a keen Central European eye: attuned to architecture, local Arabic place names, agricultural rhythms, Ottoman administration, and the quiet dignity of ordinary villagers. Every engraving in this edition has been carefully restored from archival 1893 printings alongside historical captions and page references.',
     ],
     editionSpecs: [
-      { label: 'Original Work', value: 'Palestina (Prague, 1893) by František Klement' },
-      { label: 'Extent & Format', value: '248 Pages · Complete Annotated English Edition' },
+      { label: 'Original Work', value: 'Palestýna (1893) by Austrian traveler & writer František Klement' },
+      { label: 'Extent & Format', value: '248 Pages · First & Only English Translation' },
       { label: 'Illustrations', value: 'Original 1893 Woodcut Plates & Frontispiece' },
       { label: 'Geographic Scope', value: 'Jaffa, Jerusalem, Bethlehem, Hebron, Jericho, Nablus & Carmel' },
     ],
     translatorHeading: 'Translator’s Note & Editorial Craft',
     translatorName: 'Editorial & Translation Desk',
     translatorParagraphs: [
-      'Translating František Klement’s late nineteenth-century Czech prose into clear, resonant English required balancing period cadence with modern readability. Where Klement employed archaic Bohemian spellings for Levantine towns, architectural features, and Ottoman customs, we have preserved the flavor of his original voice while harmonizing geographic names for contemporary historians and general readers.',
+      'Translating František Klement’s late nineteenth-century prose into clear, resonant English required balancing period cadence with modern readability. Where Klement employed archaic Central European spellings for Levantine towns, architectural features, and Ottoman customs, we have preserved the flavor of his original voice while harmonizing geographic names for contemporary historians and general readers.',
       'Each chapter excerpt and woodcut plate in this digital monograph mirrors the sequence of the 1893 Prague printing. Footnotes clarify historical distances, Ottoman coinage, and sites altered over the past century, while allowing Klement’s sharp eyewitness testimony to speak without interruption.',
     ],
     proofreadingNote:
-      'Edition Status: Complete manuscript proofread against the 1893 first Prague impression; plate plates digitized at 600 DPI from original rag-paper sheets and restored for print and digital legibility.',
+      'Edition Status: Complete manuscript proofread against the 1893 first impression; plates digitized at 600 DPI from original rag-paper sheets and restored for print and digital legibility.',
     contactEmail: 'editorial@klement1893.org',
     footerColophon:
-      'Set in Cormorant Garamond and Lora after nineteenth-century Central European bookwork. First English translation of František Klement’s 1893 chronicle.',
+      'Set in Cormorant Garamond and Lora after nineteenth-century Central European bookwork. First and only English translation of the 1893 travelogue by Austrian traveler and writer František Klement.',
   },
   chapters: [
     {

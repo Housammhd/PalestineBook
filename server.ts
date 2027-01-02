@@ -154,7 +154,11 @@ function isSafeUrl(url: string, allowRelativeAssets: boolean): boolean {
   const trimmed = url.trim();
   if (trimmed === '') return true;
   if (allowRelativeAssets) {
-    if (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/uploads/')) {
+    if (
+      trimmed.startsWith('/src/assets/') ||
+      trimmed.startsWith('/assets/') ||
+      trimmed.startsWith('/uploads/')
+    ) {
       return !trimmed.includes('..');
     }
   }
